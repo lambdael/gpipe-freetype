@@ -1,3 +1,4 @@
+{-# LANGUAGE PatternSynonyms #-}
 -- | FreeType2 glue: load a font face and rasterize individual glyphs.
 module Graphics.GPipe.Font.FreeType
   ( withFreeType
@@ -10,7 +11,7 @@ import qualified Data.ByteString as BS
 import Foreign.Ptr (Ptr, plusPtr)
 import Foreign.Storable (peek)
 
-import FreeType.Core.Base
+import FreeType.Core.Base hiding (gmWidth, gmHeight, gmHoriBearingX, gmHoriBearingY, gmHoriAdvance, gmVertBearingX, gmVertBearingY, gmVertAdvance)
 import FreeType.Core.Types
 
 import Graphics.GPipe.Font.Types (GlyphMetrics(..))

@@ -10,9 +10,10 @@ import Data.ByteString (ByteString)
 import qualified Data.ByteString as BS
 import Data.List (sortBy)
 import Data.Ord (Down(..), comparing)
+import Data.Word (Word8)
 import Foreign.Storable (peek)
 
-import FreeType.Core.Base
+import FreeType.Core.Base hiding (gmWidth, gmHeight, gmHoriBearingX, gmHoriBearingY, gmHoriAdvance, gmVertBearingX, gmVertBearingY, gmVertAdvance)
 
 import Graphics.GPipe.Font.Types
 import Graphics.GPipe.Font.FreeType

@@ -35,6 +35,7 @@ executable gpipe-hello-text
   hs-source-dirs:   examples
   build-depends:
     base          >= 4.16 && < 5,
+    bytestring    >= 0.11,
     gpipe-freetype,
     GPipe         >= 2.2,
     GPipe-GLFW    >= 1.4,

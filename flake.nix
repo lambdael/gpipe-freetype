@@ -6,7 +6,7 @@
     flake-utils.url = "github:numtide/flake-utils";
 
     gpipe-core-src = {
-      url = "github:lambdael/GPipe-Core";
+      url = "path:/mnt/share/GPipe-Core";
       flake = false;
     };
     gpipe-glfw-src = {

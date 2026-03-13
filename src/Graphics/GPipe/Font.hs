@@ -31,6 +31,7 @@ import qualified Data.ByteString as BS
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 import Data.Word (Word8)
+import Control.Monad.IO.Class (MonadIO)
 
 import Graphics.GPipe
 import Linear (V2(..), V4(..))
