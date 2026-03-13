@@ -1,0 +1,43 @@
+cabal-version:  2.4
+name:           gpipe-freetype
+version:        0.1.0.0
+synopsis:       Font rendering for GPipe using FreeType2 texture atlases
+description:
+  A library for rendering text in GPipe applications.
+  Uses FreeType2 to rasterize glyphs into a texture atlas,
+  then renders text as instanced textured quads via GPipe's
+  type-safe shader DSL.
+license:        MIT
+license-file:   LICENSE
+author:         lambdael
+build-type:     Simple
+
+library
+  hs-source-dirs:   src
+  exposed-modules:
+    Graphics.GPipe.Font
+    Graphics.GPipe.Font.Atlas
+    Graphics.GPipe.Font.FreeType
+    Graphics.GPipe.Font.Types
+  build-depends:
+    base          >= 4.16 && < 5,
+    bytestring    >= 0.11,
+    containers    >= 0.6,
+    GPipe         >= 2.2,
+    linear        >= 1.21,
+    freetype2     >= 0.2,
+    vector        >= 0.12
+  default-language: GHC2021
+  ghc-options:      -Wall
+
+executable gpipe-hello-text
+  main-is:          Main.hs
+  hs-source-dirs:   examples
+  build-depends:
+    base          >= 4.16 && < 5,
+    gpipe-freetype,
+    GPipe         >= 2.2,
+    GPipe-GLFW    >= 1.4,
+    linear        >= 1.21
+  default-language: GHC2021
+  ghc-options:      -Wall -threaded
