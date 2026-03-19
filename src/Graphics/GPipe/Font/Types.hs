@@ -6,14 +6,22 @@ module Graphics.GPipe.Font.Types
     -- * Atlas
   , GlyphRegion(..)
   , FontAtlas(..)
-    -- * Text rendering config
+    -- * Font info snapshot (for rendering)
+  , FontInfo(..)
+  , fontAtlasToInfo
+    -- * Text vertex
+  , TextVertex(..)
+    -- * Text rendering config (static atlas)
   , TextConfig(..)
   , defaultTextConfig
+    -- * Dynamic glyph cache config
+  , GlyphCacheConfig(..)
+  , defaultCacheConfig
   ) where
 
 import Data.Map.Strict (Map)
-import Data.Word (Word8)
 import Data.ByteString (ByteString)
+import Linear (V2(..))
 
 -- | Metrics for a single rendered glyph, in pixels.
 data GlyphMetrics = GlyphMetrics
@@ -43,6 +51,28 @@ data FontAtlas = FontAtlas
   , faAscender :: !Int                 -- ^ Ascender from baseline (pixels)
   } deriving (Show)
 
+-- | Lightweight snapshot of font data for rendering.
+--   Contains only the fields needed by the renderer.
+data FontInfo = FontInfo
+  { fiGlyphs   :: !(Map Char GlyphRegion)
+  , fiLineH    :: !Int
+  , fiAscender :: !Int
+  } deriving (Show)
+
+-- | Extract a 'FontInfo' from a 'FontAtlas'.
+fontAtlasToInfo :: FontAtlas -> FontInfo
+fontAtlasToInfo atlas = FontInfo
+  { fiGlyphs   = faGlyphs atlas
+  , fiLineH    = faLineH atlas
+  , fiAscender = faAscender atlas
+  }
+
+-- | A single vertex for text rendering.
+--   Each glyph quad is made of 6 TextVertex values (two triangles).
+data TextVertex = TextVertex
+  { tvPos :: !(V2 Float)   -- ^ Screen-space position (pixels)
+  , tvUV  :: !(V2 Float)   -- ^ Texture coordinate into the atlas
+  } deriving (Show, Eq)
 -- | Configuration for text rendering.
 data TextConfig = TextConfig
   { tcFontPath  :: !FilePath   -- ^ Path to .ttf / .otf file
@@ -56,4 +86,27 @@ defaultTextConfig fontPath = TextConfig
   { tcFontPath  = fontPath
   , tcPixelSize = 48
   , tcCharSet   = [' '..'~']   -- ASCII 32..126
+  }
+
+-- | Configuration for the dynamic glyph cache.
+data GlyphCacheConfig = GlyphCacheConfig
+  { gccFontPath     :: !FilePath   -- ^ Path to .ttf / .otf file
+  , gccFaceIndex    :: !Int        -- ^ Face index (0 for .ttf/.otf, 0–4 for .ttc)
+  , gccPixelSize    :: !Int        -- ^ Pixel size for rasterization
+  , gccAtlasWidth   :: !Int        -- ^ Atlas texture width  (pixels, power of 2)
+  , gccAtlasHeight  :: !Int        -- ^ Atlas texture height (pixels, power of 2)
+  , gccInitialChars :: ![Char]     -- ^ Characters to pre-load at creation
+  , gccFallbackFonts :: ![(FilePath, Int)]  -- ^ Fallback fonts: [(path, faceIndex)]
+  } deriving (Show, Eq)
+
+-- | Sensible defaults: 2048×2048 atlas, pre-load ASCII printable, face index 0.
+defaultCacheConfig :: FilePath -> GlyphCacheConfig
+defaultCacheConfig fontPath = GlyphCacheConfig
+  { gccFontPath     = fontPath
+  , gccFaceIndex    = 0
+  , gccPixelSize    = 48
+  , gccAtlasWidth   = 2048
+  , gccAtlasHeight  = 2048
+  , gccInitialChars = [' '..'~']
+  , gccFallbackFonts = []
   }

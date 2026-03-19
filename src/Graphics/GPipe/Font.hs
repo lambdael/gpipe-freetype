@@ -12,7 +12,7 @@
 -- let quads = layoutText atlas "Hello, GPipe!" (V2 100 100)
 -- @
 module Graphics.GPipe.Font
-  ( -- * Atlas building
+  ( -- * Atlas building (static)
     buildAtlas
   , TextConfig(..)
   , defaultTextConfig
@@ -21,30 +21,43 @@ module Graphics.GPipe.Font
     -- * Text layout → quad vertices
   , layoutText
   , TextVertex(..)
+    -- * Dynamic glyph cache
+  , GlyphCache
+  , GlyphCacheConfig(..)
+  , defaultCacheConfig
+  , newGlyphCache
+  , withGlyphCache
+  , destroyGlyphCache
+  , ensureGlyphs
+  , cachedLayoutText
+  , cacheTexture
+  , cacheFontInfo
+  , cacheLineH
+  , cacheAscender
+  , cacheGlyphs
     -- * Re-exports
   , FontAtlas(..)
+  , FontInfo(..)
+  , fontAtlasToInfo
   , GlyphRegion(..)
   , GlyphMetrics(..)
+    -- * Font metrics query
+  , queryCellMetrics
   ) where
 
 import qualified Data.ByteString as BS
 import qualified Data.Map.Strict as Map
-import Data.Maybe (fromMaybe)
-import Data.Word (Word8)
 import Control.Monad.IO.Class (MonadIO)
 
 import Graphics.GPipe
-import Linear (V2(..), V4(..))
-
 import Graphics.GPipe.Font.Types
 import Graphics.GPipe.Font.Atlas (buildAtlas)
+import Graphics.GPipe.Font.FreeType (queryCellMetrics)
+import Graphics.GPipe.Font.Cache
 
 -- | A single vertex for text rendering.
 --   Each glyph quad is made of 4 TextVertex values (or 6 for triangles).
-data TextVertex = TextVertex
-  { tvPos :: !(V2 Float)   -- ^ Screen-space position (pixels)
-  , tvUV  :: !(V2 Float)   -- ^ Texture coordinate into the atlas
-  } deriving (Show, Eq)
+-- (Re-exported from Types)
 
 -- | Upload a 'FontAtlas' as a GPipe 'Texture2D' with R8 format.
 uploadAtlasTexture

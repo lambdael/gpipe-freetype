@@ -2,7 +2,12 @@
 -- | FreeType2 glue: load a font face and rasterize individual glyphs.
 module Graphics.GPipe.Font.FreeType
   ( withFreeType
+  , initFontFace
+  , doneFontFace
+  , readFaceMetrics
   , loadGlyph
+  , hasGlyph
+  , queryCellMetrics
   , LoadedGlyph(..)
   ) where
 
@@ -29,6 +34,39 @@ withFreeType fontPath pixelSize action =
     ft_With_Face lib fontPath 0 $ \face -> do
       ft_Set_Pixel_Sizes face (fromIntegral pixelSize) (fromIntegral pixelSize)
       action face
+
+-- | Initialise FreeType and load a font face for persistent use.
+--   Must be paired with 'doneFontFace' when done.
+--   The face index selects which face to use from a .ttc collection (0 for .ttf/.otf).
+initFontFace :: FilePath -> Int -> Int -> IO (FT_Library, FT_Face)
+initFontFace fontPath faceIndex pixelSize = do
+  lib  <- ft_Init_FreeType
+  face <- ft_New_Face lib fontPath (fromIntegral faceIndex)
+  ft_Set_Pixel_Sizes face (fromIntegral pixelSize) (fromIntegral pixelSize)
+  pure (lib, face)
+
+-- | Release resources acquired by 'initFontFace'.
+doneFontFace :: FT_Library -> FT_Face -> IO ()
+doneFontFace lib face = do
+  ft_Done_Face face
+  ft_Done_FreeType lib
+
+-- | Read line height and ascender from a loaded face (in pixels).
+readFaceMetrics :: FT_Face -> IO (Int, Int)
+readFaceMetrics face = do
+  faceRec <- peek face
+  let sizePtr = frSize faceRec
+  sizeRec <- peek sizePtr
+  let sm       = srMetrics sizeRec
+      lineH    = fromIntegral (smHeight sm) `div` 64
+      ascender = fromIntegral (smAscender sm) `div` 64
+  pure (lineH, ascender)
+
+-- | Check whether a face contains a glyph for the given character.
+hasGlyph :: FT_Face -> Char -> IO Bool
+hasGlyph face ch = do
+  idx <- ft_Get_Char_Index face (fromIntegral (fromEnum ch))
+  pure (idx /= 0)
 
 -- | Load and rasterize a single character glyph.
 loadGlyph :: FT_Face -> Char -> IO LoadedGlyph
@@ -75,3 +113,15 @@ copyBitmapRows buf width height pitch =
   where
     copyRow row =
       BS.packCStringLen (plusPtr buf (row * pitch), width)
+
+-- | Query cell metrics without retaining FreeType resources.
+--   Returns @(cellWidth, lineHeight, ascender)@ by loading a space glyph.
+--   For .ttc files, supply the face index; for .ttf/.otf, use 0.
+queryCellMetrics :: FilePath -> Int -> Int -> IO (Float, Int, Int)
+queryCellMetrics fontPath faceIndex pixelSize = do
+  (lib, face) <- initFontFace fontPath faceIndex pixelSize
+  (lineH, ascender) <- readFaceMetrics face
+  lg <- loadGlyph face ' '
+  let cw = fromIntegral (gmAdvanceX (lgMetrics lg)) :: Float
+  doneFontFace lib face
+  pure (cw, lineH, ascender)
